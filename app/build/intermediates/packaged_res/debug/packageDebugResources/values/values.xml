@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ic_launcher_background">#0D0D0D</color>
+    <string name="app_name">Zapret</string>
+    <style name="Theme.ZapretAndroid" parent="Theme.AppCompat.DayNight.NoActionBar">
+        <item name="android:windowBackground">#0D0D0D</item>
+        <item name="android:statusBarColor">#0D0D0D</item>
+        <item name="android:navigationBarColor">#111111</item>
+    </style>
+</resources>

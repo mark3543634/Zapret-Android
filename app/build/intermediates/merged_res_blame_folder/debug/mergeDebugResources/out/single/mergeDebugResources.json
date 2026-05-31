@@ -1,0 +1,14 @@
+[
+    {
+        "merged": "com.zapret.android.app-debug-63:/drawable-v24_ic_launcher_foreground.xml.flat",
+        "source": "com.zapret.android.app-main-65:/drawable-v24/ic_launcher_foreground.xml"
+    },
+    {
+        "merged": "com.zapret.android.app-debug-63:/mipmap-anydpi-v26_ic_launcher.xml.flat",
+        "source": "com.zapret.android.app-main-65:/mipmap-anydpi-v26/ic_launcher.xml"
+    },
+    {
+        "merged": "com.zapret.android.app-debug-63:/drawable_ic_notification.xml.flat",
+        "source": "com.zapret.android.app-main-65:/drawable/ic_notification.xml"
+    }
+]
