@@ -40,7 +40,11 @@
         <service
             android:name=".vpn.ZapretVpnService"
             android:exported="false"
+            android:foregroundServiceType="specialUse"
             android:permission="android.permission.BIND_VPN_SERVICE">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="network_bypass" />
             <intent-filter>
                 <action android:name="android.net.VpnService" />
             </intent-filter>

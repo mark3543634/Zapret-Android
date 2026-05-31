@@ -61,9 +61,18 @@ class ZapretVpnService : VpnService() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_START -> {
+                startForeground(NOTIF_ID, buildNotification("Запуск..."))
                 val strategyId = intent.getStringExtra(EXTRA_STRATEGY_ID) ?: "combo"
                 val strategy = strategyRepository.getById(strategyId) ?: strategyRepository.getAll().first()
-                scope.launch { startVpn(strategy) }
+                scope.launch {
+                    try {
+                        startVpn(strategy)
+                    } catch (e: Exception) {
+                        android.util.Log.e("ZapretVpnService", "startVpn error", e)
+                        emit("✗ Ошибка запуска: ${e.message}")
+                        stopSelf()
+                    }
+                }
             }
             ACTION_STOP -> scope.launch { stopVpn() }
         }
@@ -82,8 +91,6 @@ class ZapretVpnService : VpnService() {
             emit("→ Распаковка бинарников...")
             withContext(Dispatchers.IO) { binaryManager.extractAll() }
         }
-
-        startForeground(NOTIF_ID, buildNotification("Запуск..."))
 
         // Start tpws SOCKS5 proxy
         if (!startTpws(strategy)) {
