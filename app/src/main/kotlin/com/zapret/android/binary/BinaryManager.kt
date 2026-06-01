@@ -21,7 +21,9 @@ class BinaryManager @Inject constructor(
         val abi = detectAbi()
         extractBinary("binaries/$abi/nfqws", nfqwsFile)
         nfqwsFile.setExecutable(true, false)
-        extractBinary("binaries/$abi/tpws", tpwsFile)
+        // tpws may be absent in some builds — fall back to nfqws binary
+        val tpwsAsset = "binaries/$abi/tpws"
+        extractBinary(if (assetExists(tpwsAsset)) tpwsAsset else "binaries/$abi/nfqws", tpwsFile)
         tpwsFile.setExecutable(true, false)
 
         listsDir.mkdirs()
@@ -43,7 +45,7 @@ class BinaryManager @Inject constructor(
         }
     }
 
-    fun isExtracted(): Boolean = tpwsFile.exists() && tpwsFile.canExecute()
+    fun isExtracted(): Boolean = nfqwsFile.exists() && nfqwsFile.canExecute()
 
     fun currentAbi(): String = detectAbi()
 
@@ -57,6 +59,10 @@ class BinaryManager @Inject constructor(
             else -> "arm64-v8a"
         }
     }
+
+    private fun assetExists(path: String): Boolean = try {
+        context.assets.open(path).close(); true
+    } catch (e: Exception) { false }
 
     private fun extractBinary(assetPath: String, dest: File) {
         context.assets.open(assetPath).use { input ->

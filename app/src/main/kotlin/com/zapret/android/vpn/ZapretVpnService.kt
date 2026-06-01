@@ -52,6 +52,7 @@ class ZapretVpnService : VpnService() {
     private var tunBridge: TunBridge? = null
     private var currentStrategy: Strategy? = null
     private var watchdogEnabled = true
+    private var watchdogJob: Job? = null
 
     override fun onCreate() {
         super.onCreate()
@@ -126,7 +127,7 @@ class ZapretVpnService : VpnService() {
         updateNotification("РАБОТАЕТ • ${strategy.name}")
 
         // Watchdog
-        scope.launch { watchTpws() }
+        watchdogJob = scope.launch { watchdogLoop() }
     }
 
     private suspend fun startTpws(strategy: Strategy): Boolean {
@@ -164,21 +165,31 @@ class ZapretVpnService : VpnService() {
         } catch (_: Exception) {}
     }
 
-    private suspend fun watchTpws() {
-        try {
-            val exit = withContext(Dispatchers.IO) { tpwsProcess?.waitFor() ?: -1 }
-            if (!isRunning.value) return
-            emit("! tpws завершился (код $exit)")
-            if (watchdogEnabled && currentStrategy != null) {
+    private suspend fun watchdogLoop() {
+        while (true) {
+            try {
+                val proc = tpwsProcess ?: break
+                val exit = withContext(Dispatchers.IO) { proc.waitFor() }
+                if (!isRunning.value) break
+                emit("! tpws завершился (код $exit)")
+                val strategy = currentStrategy
+                if (!watchdogEnabled || strategy == null) break
+                if (watchdogRestarts.value >= 10) {
+                    emit("✗ Watchdog: превышен лимит перезапусков (10). Остановка.")
+                    scope.launch { stopVpn() }
+                    break
+                }
                 watchdogRestarts.value++
                 emit("↺ Watchdog: перезапуск #${watchdogRestarts.value} через 1.5с")
                 delay(1500)
-                if (isRunning.value) {
-                    startTpws(currentStrategy!!)
-                    scope.launch { watchTpws() }
-                }
+                if (!isRunning.value) break
+                startTpws(strategy)
+            } catch (_: CancellationException) { break }
+            catch (e: Exception) {
+                emit("✗ Watchdog ошибка: ${e.message}")
+                break
             }
-        } catch (_: CancellationException) {}
+        }
     }
 
     private fun buildVpnInterface(): ParcelFileDescriptor? {
@@ -196,6 +207,8 @@ class ZapretVpnService : VpnService() {
     }
 
     suspend fun stopVpn() {
+        watchdogJob?.cancel()
+        watchdogJob = null
         isRunning.value = false
         tunBridge?.stop()
         tunBridge = null
