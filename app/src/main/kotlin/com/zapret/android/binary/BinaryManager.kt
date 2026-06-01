@@ -46,6 +46,7 @@ class BinaryManager @Inject constructor(
     }
 
     fun isExtracted(): Boolean = nfqwsFile.exists() && nfqwsFile.canExecute()
+            && tpwsFile.exists() && tpwsFile.canExecute()
 
     fun currentAbi(): String = detectAbi()
 
