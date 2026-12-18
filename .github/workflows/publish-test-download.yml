@@ -1,0 +1,30 @@
+name: Publish Android test download
+on:
+  push:
+    branches: [test-downloads]
+    paths: ['test-downloads/**']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: android-test-download
+  cancel-in-progress: true
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Reassemble and verify APK
+        run: |
+          cat test-downloads/part-* > Zapret-Android-test.apk
+          sha256sum -c test-downloads/SHA256SUMS
+          unzip -tq Zapret-Android-test.apk > /dev/null
+      - name: Update test release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          if ! gh release view android-test-latest > /dev/null 2>&1; then
+            gh release create android-test-latest --target "$GITHUB_SHA" --title "Android test build" --notes "Experimental build for device testing. May contain bugs." --prerelease --latest=false
+          fi
+          gh release upload android-test-latest Zapret-Android-test.apk --clobber
